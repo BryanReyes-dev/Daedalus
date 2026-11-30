@@ -5,12 +5,14 @@ use daedalus_system_discovery::SysinfoProvider;
 use daedalus_system_info::{FixedText, SystemInfoProvider, SystemSnapshot, TEXT_CAPACITY};
 use serde_json::{json, Value};
 
+/// Host-side runtime engine dispatcher.
 pub struct RuntimeEngine {
     system_info_provider: Box<dyn SystemInfoProvider>,
 }
 
 impl RuntimeEngine {
-    pub fn new() -> Self {
+    /// Creates a new RuntimeEngine with the default system info provider.
+pub fn new() -> Self {
         Self::with_system_info_provider(SysinfoProvider::new())
     }
 
@@ -24,7 +26,8 @@ impl RuntimeEngine {
         }
     }
 
-    pub fn dispatch(&mut self, request: RuntimeRequest) -> RuntimeResponse {
+    /// Dispatches a runtime request to the appropriate handler.
+pub fn dispatch(&mut self, request: RuntimeRequest) -> RuntimeResponse {
         let request_id = request.request_id;
         if request.protocol_version != CURRENT_PROTOCOL_VERSION {
             return RuntimeResponse::failure(
@@ -66,7 +69,8 @@ impl RuntimeEngine {
 }
 
 impl Default for RuntimeEngine {
-    fn default() -> Self {
+    /// Returns a default RuntimeEngine.
+fn default() -> Self {
         Self::new()
     }
 }
