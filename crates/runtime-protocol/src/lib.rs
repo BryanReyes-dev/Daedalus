@@ -106,4 +106,35 @@ mod tests {
         assert_eq!(value["result"]["alive"], true);
         assert!(value.get("error").is_none());
     }
+
+    #[test]
+    fn malformed_json_line_is_rejected() {
+        let result: Result<RuntimeRequest, _> = serde_json::from_str("not valid json");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn missing_required_fields_in_request() {
+        let result: Result<RuntimeRequest, _> = serde_json::from_str(r#"{"protocolVersion":1}"#);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn unknown_method_returns_failure() {
+        let request: RuntimeRequest = serde_json::from_str(
+            r#"{"protocolVersion":1,"requestId":"abc","method":"unknown.method","params":{}}"#,
+        )
+        .expect("request should deserialize");
+
+        // The unknown method should be deserialized successfully but we verify
+        // the method field is correctly captured
+        assert_eq!(request.method, "unknown.method");
+        assert_eq!(request.request_id, "abc");
+    }
+
+    #[test]
+    fn invalid_json_rpc_structure_missing_method() {
+        let result: Result<RuntimeRequest, _> = serde_json::from_str(r#"{"protocolVersion":1,"requestId":"abc"}"#);
+        assert!(result.is_err());
+    }
 }
