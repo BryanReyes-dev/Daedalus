@@ -7,8 +7,10 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// Current protocol version for the runtime wire contract.
 pub const CURRENT_PROTOCOL_VERSION: u16 = 1;
 
+/// Request message sent from client to runtime over the wire protocol.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeRequest {
@@ -23,6 +25,7 @@ fn empty_params() -> Value {
     Value::Object(Default::default())
 }
 
+/// Response message sent from runtime to client over the wire protocol.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeResponse {
@@ -35,6 +38,7 @@ pub struct RuntimeResponse {
     pub error: Option<RuntimeError>,
 }
 
+/// Error response structure returned by the runtime protocol.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeError {
@@ -43,6 +47,7 @@ pub struct RuntimeError {
 }
 
 impl RuntimeResponse {
+    /// Construct a successful response with the given request ID and result value.
     pub fn success(request_id: String, result: Value) -> Self {
         Self {
             protocol_version: CURRENT_PROTOCOL_VERSION,
@@ -53,6 +58,7 @@ impl RuntimeResponse {
         }
     }
 
+    /// Construct a failed response with the given request ID, error code, and message.
     pub fn failure(
         request_id: String,
         code: impl Into<String>,
