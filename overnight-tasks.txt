@@ -1,0 +1,3 @@
+﻿Add rustdoc (///) comments to all public structs, enums, and functions in crates/runtime-protocol/src/lib.rs without altering signatures.
+Add rustdoc (///) comments to all public structs, enums, and functions in crates/runtime-engine/src/lib.rs without altering signatures.
+Add unit tests in crates/runtime-protocol/src/lib.rs covering malformed JSON-RPC lines and unknown method errors.
