@@ -18,4 +18,4 @@ serde_json.workspace = true
 [features]
 default = []
 onnx = ["daedalus-runtime-ipc/onnx"]
-onnx-directml = ["daedalus-runtime-ipc/onnx-directml"]
+onnx-directml = ["onnx", "daedalus-runtime-ipc/onnx-directml"]
