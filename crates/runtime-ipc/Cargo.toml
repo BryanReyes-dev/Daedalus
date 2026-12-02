@@ -8,3 +8,8 @@ publish.workspace = true
 daedalus-runtime-engine = { path = "../runtime-engine" }
 daedalus-runtime-protocol = { path = "../runtime-protocol" }
 serde_json.workspace = true
+
+[features]
+default = []
+onnx = ["daedalus-runtime-engine/onnx"]
+onnx-directml = ["daedalus-runtime-engine/onnx-directml"]

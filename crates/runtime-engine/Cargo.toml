@@ -8,4 +8,12 @@ publish.workspace = true
 daedalus-runtime-protocol = { path = "../runtime-protocol" }
 daedalus-system-info = { path = "../daedalus-system-info" }
 daedalus-system-discovery = { path = "../daedalus-system-discovery" }
+daedalus-onnx = { path = "../daedalus-onnx", optional = true }
+ndarray = { version = "0.17", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
 serde_json.workspace = true
+
+[features]
+default = []
+onnx = ["dep:daedalus-onnx", "dep:ndarray", "dep:serde"]
+onnx-directml = ["onnx", "daedalus-onnx/directml"]

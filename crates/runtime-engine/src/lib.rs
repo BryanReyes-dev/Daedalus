@@ -8,11 +8,13 @@ use serde_json::{json, Value};
 /// Host-side runtime engine dispatcher.
 pub struct RuntimeEngine {
     system_info_provider: Box<dyn SystemInfoProvider>,
+    #[cfg(feature = "onnx")]
+    session_cache: daedalus_onnx::SessionCache,
 }
 
 impl RuntimeEngine {
     /// Creates a new RuntimeEngine with the default system info provider.
-pub fn new() -> Self {
+    pub fn new() -> Self {
         Self::with_system_info_provider(SysinfoProvider::new())
     }
 
@@ -23,6 +25,8 @@ pub fn new() -> Self {
     {
         Self {
             system_info_provider: Box::new(provider),
+            #[cfg(feature = "onnx")]
+            session_cache: daedalus_onnx::SessionCache::new(),
         }
     }
 
@@ -45,20 +49,29 @@ pub fn dispatch(&mut self, request: RuntimeRequest) -> RuntimeResponse {
                 request_id,
                 json!({"alive": true, "protocolVersion": CURRENT_PROTOCOL_VERSION}),
             ),
-            "runtime.getInfo" => RuntimeResponse::success(
-                request_id,
-                json!({
-                    "name": "Daedalus Runtime",
-                    "version": env!("CARGO_PKG_VERSION"),
-                    "status": "ready",
-                    "protocolVersion": CURRENT_PROTOCOL_VERSION,
-                    "capabilities": ["runtime.ping", "runtime.getInfo", "hardware.discover"]
-                }),
-            ),
+            "runtime.getInfo" => {
+                #[allow(unused_mut)]
+                let mut capabilities = vec!["runtime.ping", "runtime.getInfo", "hardware.discover"];
+                #[cfg(feature = "onnx")]
+                capabilities.push("onnx.infer");
+
+                RuntimeResponse::success(
+                    request_id,
+                    json!({
+                        "name": "Daedalus Runtime",
+                        "version": env!("CARGO_PKG_VERSION"),
+                        "status": "ready",
+                        "protocolVersion": CURRENT_PROTOCOL_VERSION,
+                        "capabilities": capabilities
+                    }),
+                )
+            }
             "hardware.discover" => match self.system_info_provider.discover() {
                 Ok(snapshot) => RuntimeResponse::success(request_id, snapshot_to_json(&snapshot)),
                 Err(error) => RuntimeResponse::failure(request_id, error.code(), error.message()),
             },
+            #[cfg(feature = "onnx")]
+            "onnx.infer" => handle_onnx_infer(&self.session_cache, request_id, request.params),
             method => RuntimeResponse::failure(
                 request_id,
                 "METHOD_NOT_FOUND",
@@ -184,6 +197,86 @@ fn snapshot_to_json(snapshot: &SystemSnapshot) -> Value {
         "thermalSensors": sensors
     })
 }
+#[cfg(feature = "onnx")]
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct OnnxInferParams {
+    model_path: String,
+    input_name: String,
+    shape: Vec<usize>,
+    data: Vec<f32>,
+}
+
+#[cfg(feature = "onnx")]
+fn handle_onnx_infer(
+    cache: &daedalus_onnx::SessionCache,
+    request_id: String,
+    params: Value,
+) -> RuntimeResponse {
+    let parsed: OnnxInferParams = match serde_json::from_value(params) {
+        Ok(p) => p,
+        Err(err) => {
+            return RuntimeResponse::failure(
+                request_id,
+                "INVALID_PARAMS",
+                format!("Invalid onnx.infer params: {err}"),
+            );
+        }
+    };
+
+    let tensor = match ndarray::ArrayD::from_shape_vec(
+        ndarray::IxDyn(&parsed.shape),
+        parsed.data,
+    ) {
+        Ok(t) => t,
+        Err(err) => {
+            return RuntimeResponse::failure(
+                request_id,
+                "INVALID_TENSOR_SHAPE",
+                format!("Shape {:?} does not match input data length: {err}", parsed.shape),
+            );
+        }
+    };
+
+    let runner = match cache.get_or_load_path(&parsed.model_path) {
+        Ok(r) => r,
+        Err(err) => {
+            return RuntimeResponse::failure(
+                request_id,
+                "ONNX_LOAD_ERROR",
+                err.to_string(),
+            );
+        }
+    };
+
+    let mut guard = match runner.lock() {
+        Ok(g) => g,
+        Err(_) => {
+            return RuntimeResponse::failure(
+                request_id,
+                "ONNX_LOCK_POISONED",
+                "ONNX session mutex was poisoned.",
+            );
+        }
+    };
+
+    let provider = format!("{:?}", guard.execution_provider());
+    match guard.run_f32(&parsed.input_name, tensor) {
+        Ok((output_shape, outputs)) => RuntimeResponse::success(
+            request_id,
+            json!({
+                "provider": provider,
+                "shape": output_shape,
+                "outputs": outputs
+            }),
+        ),
+        Err(err) => RuntimeResponse::failure(
+            request_id,
+            "ONNX_INFERENCE_ERROR",
+            err.to_string(),
+        ),
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -274,8 +367,12 @@ mod tests {
             .dispatch(request(1, "info-1", "runtime.getInfo"))
             .result
             .unwrap();
-        assert_eq!(result["capabilities"].as_array().unwrap().len(), 3);
-        assert_eq!(result["capabilities"][2], "hardware.discover");
+        let caps = result["capabilities"].as_array().unwrap();
+        let expected_len = if cfg!(feature = "onnx") { 4 } else { 3 };
+        assert_eq!(caps.len(), expected_len);
+        assert_eq!(caps[2], "hardware.discover");
+        #[cfg(feature = "onnx")]
+        assert_eq!(caps[3], "onnx.infer");
     }
 
     #[test]

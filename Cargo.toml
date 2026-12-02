@@ -6,6 +6,7 @@ members = [
   "crates/runtime-ipc",
   "crates/daedalus-system-info",
   "crates/daedalus-system-discovery",
+  "crates/daedalus-onnx",
   "apps/runtime-daemon",
   "apps/daedalus-cli",
 ]
