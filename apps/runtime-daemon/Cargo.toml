@@ -10,3 +10,12 @@ path = "src/main.rs"
 
 [dependencies]
 daedalus-runtime-ipc = { path = "../../crates/runtime-ipc" }
+daedalus-onnx = { path = "../../crates/daedalus-onnx", optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[features]
+default = []
+onnx = ["daedalus-runtime-ipc/onnx"]
+onnx-directml = ["onnx", "daedalus-runtime-ipc/onnx-directml"]

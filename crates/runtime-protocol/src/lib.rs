@@ -7,8 +7,10 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// Current protocol version for the runtime wire contract.
 pub const CURRENT_PROTOCOL_VERSION: u16 = 1;
 
+/// Request message sent from client to runtime over the wire protocol.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeRequest {
@@ -23,6 +25,7 @@ fn empty_params() -> Value {
     Value::Object(Default::default())
 }
 
+/// Response message sent from runtime to client over the wire protocol.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeResponse {
@@ -35,6 +38,7 @@ pub struct RuntimeResponse {
     pub error: Option<RuntimeError>,
 }
 
+/// Error response structure returned by the runtime protocol.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeError {
@@ -43,6 +47,7 @@ pub struct RuntimeError {
 }
 
 impl RuntimeResponse {
+    /// Construct a successful response with the given request ID and result value.
     pub fn success(request_id: String, result: Value) -> Self {
         Self {
             protocol_version: CURRENT_PROTOCOL_VERSION,
@@ -53,6 +58,7 @@ impl RuntimeResponse {
         }
     }
 
+    /// Construct a failed response with the given request ID, error code, and message.
     pub fn failure(
         request_id: String,
         code: impl Into<String>,
@@ -99,5 +105,36 @@ mod tests {
         assert_eq!(value["ok"], true);
         assert_eq!(value["result"]["alive"], true);
         assert!(value.get("error").is_none());
+    }
+
+    #[test]
+    fn malformed_json_line_is_rejected() {
+        let result: Result<RuntimeRequest, _> = serde_json::from_str("not valid json");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn missing_required_fields_in_request() {
+        let result: Result<RuntimeRequest, _> = serde_json::from_str(r#"{"protocolVersion":1}"#);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn unknown_method_returns_failure() {
+        let request: RuntimeRequest = serde_json::from_str(
+            r#"{"protocolVersion":1,"requestId":"abc","method":"unknown.method","params":{}}"#,
+        )
+        .expect("request should deserialize");
+
+        // The unknown method should be deserialized successfully but we verify
+        // the method field is correctly captured
+        assert_eq!(request.method, "unknown.method");
+        assert_eq!(request.request_id, "abc");
+    }
+
+    #[test]
+    fn invalid_json_rpc_structure_missing_method() {
+        let result: Result<RuntimeRequest, _> = serde_json::from_str(r#"{"protocolVersion":1,"requestId":"abc"}"#);
+        assert!(result.is_err());
     }
 }

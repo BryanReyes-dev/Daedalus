@@ -1,0 +1,13 @@
+[package]
+name = "daedalus-onnx"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+directml = ["ort/directml"]
+
+[dependencies]
+ndarray = "0.17"
+ort = { version = "2.0.0-rc.15", features = ["ndarray"] }
