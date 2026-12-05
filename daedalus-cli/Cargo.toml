@@ -1,0 +1,10 @@
+[package]
+name = "daedalus-cli"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+daedalus-onnx = { path = "../daedalus-onnx" }
+daedalus-system-info = { path = "../daedalus-system-info" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

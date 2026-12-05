@@ -1,0 +1,7 @@
+[package]
+name = "daedalus-system-info"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+volatile-register = "0.2.2"

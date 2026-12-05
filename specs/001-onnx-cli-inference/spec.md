@@ -26,9 +26,9 @@ A user launches an interactive inference session from the command line against a
 
 ---
 
-### User Story 2 - Visually Separated Reasoning Stream & Graceful Fallback (Priority: P2)
+### User Story 2 - Reasoning Block Separation & Graceful Fallback (Priority: P2)
 
-When a model emits explicit reasoning or chain-of-thought markers (such as `<think>...</think>` blocks), the CLI visually separates the reasoning stream from the final response in real time. When a model does not emit reasoning markers, the CLI gracefully displays standard streaming generation feedback without errors or broken formatting.
+When a model emits explicit reasoning or chain-of-thought markers (such as `<think>...</think>` blocks), the CLI visually separates the reasoning stream from the final response in real time using the "Reasoning Block Separation" UI pattern. When a model does not emit reasoning markers, the CLI gracefully displays standard streaming generation feedback without errors or broken formatting.
 
 **Why this priority**: Reasoning-capable models are common in local inference, and users need to distinguish internal chain-of-thought from the final answer without breaking compatibility with standard models.
 
@@ -36,7 +36,7 @@ When a model emits explicit reasoning or chain-of-thought markers (such as `<thi
 
 **Acceptance Scenarios**:
 
-1. **Given** a model that emits `<think>` and `</think>` markers during generation, **When** tokens stream to the terminal, **Then** the reasoning content inside the markers is visually separated (e.g., distinct section/label or styling) from the final response content.
+1. **Given** a model that emits `<think>` and `</think>` markers during generation, **When** tokens stream to the terminal, **Then** the reasoning content inside the markers is visually separated from the final response content using the "Reasoning Block Separation" UI pattern.
 2. **Given** a model that does not emit any reasoning markers, **When** tokens stream to the terminal, **Then** the CLI displays standard streaming generation output cleanly without warnings, errors, or missing text.
 3. **Given** a model that emits an unclosed `<think>` block before generation ends or is cancelled, **When** the stream terminates, **Then** the CLI handles the partial block gracefully without hanging or corrupting terminal output.
 
@@ -73,7 +73,7 @@ A user can cleanly cancel an in-progress inference session at any time using `Ct
 - **FR-001**: Users MUST be able to launch a local ONNX model inference session from the CLI by specifying a local model path and a prompt.
 - **FR-002**: The CLI MUST display clear, sequential lifecycle status feedback covering at least: loading the model, initializing the runtime session, and generating.
 - **FR-003**: The CLI MUST stream generated tokens to the terminal in real time as they are produced.
-- **FR-004**: When a model emits explicit reasoning markers (such as `<think>...</think>`), the CLI MUST visually separate the reasoning stream from the final response in the terminal output.
+- **FR-004**: When a model emits explicit reasoning markers (such as `<think>...</think>`), the CLI MUST visually separate the reasoning stream from the final response in the terminal output using the "Reasoning Block Separation" UI pattern.
 - **FR-005**: When a model does not emit reasoning markers, the CLI MUST gracefully display standard streaming generation output without failing or emitting spurious errors.
 - **FR-006**: The CLI MUST support clean cancellation on `Ctrl+C` during any lifecycle phase (loading, initializing, generating), restoring terminal state and exiting cleanly.
 - **FR-007**: The CLI MUST provide actionable, human-readable error messages and a non-zero exit code for missing model files, invalid inputs, and runtime failures.
@@ -90,7 +90,7 @@ A user can cleanly cancel an in-progress inference session at any time using `Ct
 
 - **SC-001**: Users see initial lifecycle status feedback within 500ms of invoking the CLI inference command.
 - **SC-002**: Generated tokens appear in the terminal incrementally as they are produced, with no artificial buffering of the full response.
-- **SC-003**: 100% of tested models with `<think>` markers display reasoning visually separated from the final response, and 100% of tested models without `<think>` markers complete standard streaming without error.
+- **SC-003**: 100% of tested models with `<think>` markers display reasoning visually separated from the final response using the "Reasoning Block Separation" UI pattern, and 100% of tested models without `<think>` markers complete standard streaming without error.
 - **SC-004**: Pressing `Ctrl+C` during any phase terminates the session and returns control to the shell within 2 seconds without leaving the terminal in a corrupted state.
 - **SC-005**: Missing model paths, invalid inputs, and runtime failures produce actionable error messages (identifying the cause and next step) in 100% of failure cases.
 
@@ -99,3 +99,8 @@ A user can cleanly cancel an in-progress inference session at any time using `Ct
 - Users provide a valid local ONNX model file (and any required companion tokenizer/config files expected alongside it) on the local filesystem.
 - Inference runs locally on the host machine without requiring remote APIs or marketplace connectivity.
 - `<think>` and `</think>` are the primary explicit reasoning markers supported in v1, with graceful fallback when absent.
+
+The "Reasoning Block Separation" UI pattern follows these rules:
+- Reasoning blocks are prefixed with `[REASONING]`.
+- Each line within the reasoning block is indented by 2 spaces.
+- Reasoning blocks are visually separated from the standard final response stream.

@@ -1,21 +1,2 @@
 [workspace]
-resolver = "2"
-members = [
-  "crates/runtime-protocol",
-  "crates/runtime-engine",
-  "crates/runtime-ipc",
-  "crates/daedalus-system-info",
-  "crates/daedalus-system-discovery",
-  "crates/daedalus-onnx",
-  "apps/runtime-daemon",
-  "apps/daedalus-cli",
-]
-
-[workspace.package]
-version = "0.2.0"
-edition = "2021"
-publish = false
-
-[workspace.dependencies]
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+members = ['daedalus-system-info', 'daedalus-onnx', 'daedalus-cli']
