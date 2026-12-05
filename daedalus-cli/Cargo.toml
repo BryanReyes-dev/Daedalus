@@ -8,3 +8,5 @@ daedalus-onnx = { path = "../daedalus-onnx" }
 daedalus-system-info = { path = "../daedalus-system-info" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+ndarray = "0.15"
+ctrlc = "3.4"

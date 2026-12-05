@@ -51,8 +51,8 @@ description: "Task list for ONNX CLI Inference system"
 - [x] T010 [P] [US1] Create Model Loader in `daedalus-onnx` (T008, T006)
 - [x] T011 [P] [US1] Implement `ort` session initialization in `daedalus-onnx`
 - [x] T012 [US1] Implement token streaming logic in `daedalus-onnx` (depends on T010, T011)
-- [ ] T013 [US1] Implement Lifecycle status UI in `daedalus-cli`
-- [ ] T014 [US1] Integrate `daedalus-onnx` with `daedalus-cli` for end-to-end streaming
+- [x] T013 [US1] Implement Lifecycle status UI in `daedalus-cli`
+- [x] T014 [US1] Integrate `daedalus-onnx` with `daedalus-cli` for end-to-end streaming
 
 ---
 
@@ -78,9 +78,9 @@ description: "Task list for ONNX CLI Inference system"
 
 ### Implementation for User Story 3
 
-- [ ] T018 [P] [US3] Implement `Ctrl+C` signal handler in `daedalus-cli`
-- [ ] T019 [US3] Implement actionable error message formatter in `daedalus-cli`
-- [ ] T020 [US3] Integrate error handling across all lifecycle phases
+- [x] T018 [P] [US3] Implement `Ctrl+C` signal handler in `daedalus-cli`
+- [x] T019 [US3] Implement actionable error message formatter in `daedalus-cli`
+- [x] T020 [US3] Integrate error handling across all lifecycle phases
 
 ---
 
@@ -88,11 +88,11 @@ description: "Task list for ONNX CLI Inference system"
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] T021 [P] Create quickstart.md and documentation in `docs/`
-- [ ] T022 Code cleanup and refactoring
-- [ ] T023 Performance profiling of token streaming latency
-- [ ] T024 Final workspace verification (`cargo test --workspace`)
-- [ ] T025 Run quickstart.md validation
+- [x] T021 [P] Create quickstart.md and documentation in `docs/`
+- [x] T022 Code cleanup and refactoring
+- [x] T023 Performance profiling of token streaming latency
+- [x] T024 Final workspace verification (`cargo test --workspace`)
+- [x] T025 Run quickstart.md validation
 
 ---
 
