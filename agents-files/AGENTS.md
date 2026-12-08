@@ -1,14 +1,15 @@
 # Daedalus — Agent Instructions
 
-Daedalus is a local-first Rust runtime project. The current implementation is a foundation consisting of a portable system-information contract, a host discovery adapter, a versioned JSON protocol, a runtime dispatcher, a stdio transport, a CLI, and a daemon. Workflow execution, inference, package loading, sandboxing, and marketplace integration are roadmap items unless implemented and verified in source.
+Daedalus is a local-first Rust runtime project. The established workspace contains a portable system-information contract, host discovery adapter, versioned JSON protocol, runtime dispatcher, stdio transport, CLI, daemon, and optional ONNX f32 tensor-inference support. Tokenizer-backed text generation, workflow execution, package loading, sandboxing, and marketplace integration remain future work unless implemented and verified in source. The active task is selective integration of reviewed code from the unmerged ai/overnight-2026-12-05-1041 prototype into the existing architecture; see INTEGRATION_PLAN.md.
 
 ## Required reading order
 
-1. Read [Agents_Context.md](./Agents_Context.md) for the current implementation state, verified evidence, and immediate priorities.
-2. Read [ARCHITECTURE.md](./ARCHITECTURE.md) for the durable architecture, crate boundaries, data contracts, and security constraints.
-3. Read the human-facing [README](../README.md) for setup, CLI usage, test commands, platform limits, and roadmap.
-4. Read [SYSTEM_DISCOVERY.md](../docs/SYSTEM_DISCOVERY.md) before changing the system-discovery contract or host adapter.
-5. Inspect the relevant Cargo manifests, source files, and tests before editing.
+1. Read [Agents_Context.md](./Agents_Context.md) for current implementation state and immediate priorities.
+2. Read [ARCHITECTURE.md](./ARCHITECTURE.md) for durable architecture, crate boundaries, data contracts, and security constraints.
+3. Read [INTEGRATION_PLAN.md](./INTEGRATION_PLAN.md) before touching the candidate agentic/overnight branch or merging its work.
+4. Read the human-facing [README](../README.md) for setup, CLI usage, test commands, platform limits, and roadmap.
+5. Read [SYSTEM_DISCOVERY.md](../docs/SYSTEM_DISCOVERY.md) before changing system discovery.
+6. Inspect the relevant Cargo manifests, source files, and tests before editing.
 
 ## Safe repository workflow
 
@@ -28,9 +29,34 @@ Daedalus is a local-first Rust runtime project. The current implementation is a 
 - Keep protocol structures and wire compatibility in `crates/runtime-protocol`.
 - Keep method dispatch and provider orchestration in `crates/runtime-engine`. Inject providers through the existing trait boundary instead of coupling the engine to platform APIs.
 - Keep newline-delimited JSON stdin/stdout handling in `crates/runtime-ipc`. Stdout is reserved for protocol responses; diagnostics belong on stderr.
-- Keep the `daedalus` CLI in `apps/daedalus-cli`. It invokes the engine in-process and does not contact the separate daemon.
+- Keep the `dae` CLI binary in `apps/daedalus-cli`. It invokes the engine in-process and does not contact the separate daemon.
+- Keep ONNX tensor inference in `crates/daedalus-onnx`, integrated through the existing runtime-engine feature boundary. Do not add a second top-level ONNX crate.
 - Keep the `daedalus-runtime` executable in `apps/runtime-daemon`. It exposes the runtime over the stdio transport.
 - Keep desktop UI, Electron integration, marketplace business logic, payment processing, and hosted creator services outside this Rust runtime workspace.
+
+
+
+## Candidate-branch integration rules
+
+The active integration work is documented in [INTEGRATION_PLAN.md](./INTEGRATION_PLAN.md). When working with `ai/overnight-2026-12-05-1041⟧:
+
+- Treat it as a prototype/source branch, not as a replacement architecture.
+- Do not merge it wholesale or carry over its root `Cargo.toml⟧ / `Cargo.lock⟧ without review.
+- Preserve the canonical root workspace and its eight established members. Keep the `crates/*⟧ and `apps/*⟧ paths.
+- Do not add a second top-level `daedalus-onnx⟧, `daedalus-system-info⟧, or `daedalus-cli⟧ package.
+- Reuse the existing `crates/daedalus-onnx⟧ `ModelRunner⟧ and `SessionCache⟧ unless a documented, tested design justifies changing them.
+- Keep `crates/runtime-protocol⟧ as wire-contract owner and `crates/runtime-ipc⟧ as the daemon stdio transport.
+- Keep the existing `apps/daedalus-cli⟧ entry path, which calls `RuntimeEngine⟧ in-process. The daemon remains a separate process.
+- Do not replace the established portable `crates/daedalus-system-info⟧ contract with the top-level prototype driver/sensor crate.
+- Distinguish `f32⟧ tensor inference from text generation. Raw UTF-8 byte-to-float conversion and formatting an output tensor shape are not tokenization or generated-token streaming.
+- Require a selected model/tokenizer input-output contract before claiming language-model generation support.
+- Recheck cancellation, error taxonomy, runtime capabilities, dependency versions, and tests before adopting candidate behavior.
+- Do not infer tests or performance from a task checkbox or commit message. Record exact commands and observed results.
+
+## Code comprehension requirement
+
+For substantive Rust changes, help the project author understand rather than merely generate code. Trace the public entry point, data structures, ownership/borrowing, dependencies, error paths, and tests. Explain why the implementation belongs in its crate and what alternatives were considered. A change is not interview-ready until the author can explain it in their own words and make a small modification independently.
+
 
 ## Data contract and privacy rules
 
@@ -87,6 +113,7 @@ This does not make the host adapter, engine, CLI, or daemon bare-metal compatibl
 - `../README.md` is the human-facing project guide.
 - `Agents_Context.md` is short-lived working context and must be refreshed when implementation or verification status changes.
 - `ARCHITECTURE.md` is the single durable architecture authority.
+- `INTEGRATION_PLAN.md` is the active integration runbook for the reviewed overnight branch; update it as integration decisions and verification results change.
 - `CLAUDE.md` is a minimal Claude Code import entry point.
 - `../docs/SYSTEM_DISCOVERY.md` is the focused system-discovery API reference.
 - Keep implemented behavior, user-reported validation, externally documented upstream support, and future plans clearly distinct.
