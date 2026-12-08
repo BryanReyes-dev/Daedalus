@@ -10,7 +10,7 @@ This is the durable architecture record for the current Rust runtime repository.
 - [../README.md](../README.md) is the human-facing project and developer guide.
 - [../docs/SYSTEM_DISCOVERY.md](../docs/SYSTEM_DISCOVERY.md) is the detailed hardware-discovery API reference.
 
-Last reviewed: 2026-11-02. The current workspace was reported by the project author as passing Windows 11 formatting, compilation, tests, and CLI smoke checks. Native testing on other platforms has not been reported as complete.
+Last reviewed: 2026-12-08. The established main workspace remains the canonical architecture target; the unmerged overnight branch is assessed separately in Section 11. The current workspace was reported by the project author as passing Windows 11 formatting, compilation, tests, and CLI smoke checks. Native testing on other platforms has not been reported as complete.
 
 ## 1. Product boundaries and repository state
 
@@ -39,7 +39,7 @@ The Cargo workspace is defined in the root `Cargo.toml`.
 | `crates/runtime-protocol` / `daedalus-runtime-protocol` | JSON request and response structures | `std`, serde |
 | `crates/runtime-engine` / `daedalus-runtime-engine` | Method dispatch and provider orchestration | `std` |
 | `crates/runtime-ipc` / `daedalus-runtime-ipc` | Newline-delimited JSON stdio transport | `std` |
-| `apps/daedalus-cli` / `daedalus-cli` | In-process command-line inspector; binary name `daedalus` | `std` |
+| `apps/daedalus-cli` / `daedalus-cli` | In-process command-line inspector; binary name `dae` | `std` |
 | `apps/runtime-daemon` / `daedalus-runtime` | Standalone protocol process; binary name `daedalus-runtime` | `std` |
 | `agents-files/` | Agent operating rules, working context, and architecture authority | Documentation |
 | `docs/` | Focused technical references, including system discovery | Documentation |
@@ -137,7 +137,7 @@ Current failure codes include `INVALID_REQUEST`, `PROTOCOL_VERSION_UNSUPPORTED`,
 
 ## 6. CLI and daemon
 
-The `daedalus` CLI directly creates and dispatches a `RuntimeEngine` in its own process. Its current commands are `hardware`, `info`, `ping`, `help`, `--help`, and `--version`. Runtime command responses are pretty-printed JSON. The CLI does not start or contact the separate daemon.
+The `dae` CLI directly creates and dispatches a `RuntimeEngine` in its own process. Its current commands are `hardware`, `info`, `ping`, `help`, `--help`, and `--version`. Runtime command responses are pretty-printed JSON. The CLI does not start or contact the separate daemon.
 
 The `daedalus-runtime` binary uses `runtime-ipc` to process newline-delimited JSON on stdin and write one response per non-empty request line to stdout. It can process multiple requests in one process. Malformed JSON yields an `INVALID_REQUEST` response and does not stop subsequent input. Stdout is reserved for protocol output; diagnostics go to stderr.
 
@@ -177,10 +177,59 @@ The intended direction may include the following capabilities. They are plans, n
 1. **Cross-platform validation:** native test coverage and CI for agreed target OS/version/hardware combinations.
 2. **Richer capability discovery:** GPU driver versions, CUDA/ROCm/Metal/Vulkan/OpenCL capability queries, accelerator memory/topology, battery, power, and firmware information where safe and available.
 3. **Workflow runtime:** portable workflow/DAG definitions, validation, deterministic state/lifecycle, execution scheduling, cancellation, resource budgets, and observability.
-4. **Local inference:** model metadata/loading and in-process Rust inference backends, with optional platform-specific acceleration. Local/offline operation remains the design goal.
+4. **Text generation beyond tensor inference:** the main baseline already contains optional in-process ONNX f32 tensor inference through ModelRunner, SessionCache, and the onnx.infer runtime method. Tokenizer-backed language-model generation, logits sampling, iterative decoding, KV-cache handling, and text detokenization remain future work.
 5. **Sandboxed components:** a capability-restricted WASI Component Model execution path, likely using a Wasmtime-based runtime after threat modeling and resource isolation design.
 6. **Package and signature format:** a documented `.dea` package format, bounded parsing, integrity checks, signatures, and caller-controlled trust roots. No package parser or signature verification is implemented today.
 7. **Developer and platform integrations:** stable interfaces and SDKs for desktop/headless clients and potential Rust, TypeScript, Python, or Go integrations.
 8. **Embedded and edge profiles:** board-specific providers, HAL/BSP/RTOS integration, in-process runtime profiles, and target-specific transports.
 
 Each item requires an explicit design, threat model where applicable, implementation, tests, and updated docs before it can be described as complete.
+
+
+## 11. Agentic coding branch review and integration boundary
+
+**Review date:** 2026-12-08  
+**Candidate branch:** `ai/overnight-2026-12-05-1041⟧ at `ec49c60a925b74e26ce1ed5511e3f5b426bc2f1d⟧  
+**Status:** Unmerged prototype; not part of the canonical architecture.
+
+The established architecture above is the target baseline. The candidate branch must not redefine the architecture through its reduced root workspace manifest.
+
+### 11.1 Existing ONNX tensor inference
+
+The `main⟧ baseline already contains optional in-process ONNX tensor inference in `crates/daedalus-onnx⟧:
+
+- `ModelRunner⟧ loads an ONNX model from bytes and runs named `f32⟧ tensor inputs.
+- `ExecutionProviderChoice⟧ selects CPU or the feature-gated DirectML provider.
+- `SessionCache⟧ caches model runners.
+- `runtime-engine⟧ handles `onnx.infer⟧ when built with the `onnx⟧ feature. The feature is optional and is not part of the default capability set.
+
+This is tensor inference. It does not implement tokenizer-backed generation, logits sampling, an autoregressive decode loop, KV-cache handling, or detokenization.
+
+### 11.2 Candidate branch conflicts
+
+The candidate root `Cargo.toml⟧ reduces the workspace to three new top-level packages and removes the established member list and shared `[workspace.package]⟧ metadata. The branch contains duplicate packages with the same names at different paths:
+
+- Existing `crates/daedalus-onnx⟧ versus new `daedalus-onnx⟧, with different `ort⟧ and `ndarray⟧ versions.
+- Existing `crates/daedalus-system-info⟧ versus new `daedalus-system-info⟧.
+- Existing `apps/daedalus-cli⟧ versus new `daedalus-cli⟧.
+
+The new CLI creates its own ONNX session rather than using the established runtime engine. The new inference protocol competes with `runtime-protocol⟧. These duplicates are not accepted architecture changes.
+
+### 11.3 Actual generation status in the candidate
+
+The candidate `TokenStreamer::stream_inference⟧ performs one tensor inference, formats the output shape as a debug string, and passes that string to the thinking-tag parser. The candidate CLI also converts raw prompt bytes to `f32⟧ values. Neither operation performs model tokenization or language-model generation.
+
+The inspected source does not provide the full tokenizer/model contract, logits sampling, iterative decoding, KV-cache handling, stop-token logic, text detokenization, or demonstrated interruption of an active inference call. The parser may be reused as a text-chunk classifier, but it must receive actual generated text chunks from a real generation implementation.
+
+### 11.4 Integration rules
+
+- Preserve the root workspace and canonical `apps/⟧ and `crates/⟧ paths listed in Section 2.
+- Keep one ONNX backend in `crates/daedalus-onnx⟧; compare candidate session/loading code with `ModelRunner⟧ and `SessionCache⟧ before adopting it.
+- Integrate useful lifecycle and error handling into `apps/daedalus-cli⟧.
+- Keep protocol ownership in `crates/runtime-protocol⟧ and daemon transport in `runtime-ipc⟧.
+- Preserve the portable `crates/daedalus-system-info⟧ contract.
+- Design text generation separately from tensor inference; do not relabel the prototype as token streaming.
+- Port code selectively on a new integration branch created from refreshed intended `origin/main⟧; keep the candidate branch and tags intact.
+- Require workspace, feature-specific, CLI, model, parser, cancellation, and no_std verification before merge.
+
+This review is based on manifests and source inspection. No build/test result is implied. The active sequence and checklist are in [INTEGRATION_PLAN.md](./INTEGRATION_PLAN.md).
