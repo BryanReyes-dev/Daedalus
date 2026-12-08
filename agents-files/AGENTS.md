@@ -38,17 +38,17 @@ Daedalus is a local-first Rust runtime project. The established workspace contai
 
 ## Candidate-branch integration rules
 
-The active integration work is documented in [INTEGRATION_PLAN.md](./INTEGRATION_PLAN.md). When working with `ai/overnight-2026-12-05-1041⟧:
+The active integration work is documented in [INTEGRATION_PLAN.md](./INTEGRATION_PLAN.md). When working with `ai/overnight-2026-12-05-1041`:
 
 - Treat it as a prototype/source branch, not as a replacement architecture.
-- Do not merge it wholesale or carry over its root `Cargo.toml⟧ / `Cargo.lock⟧ without review.
-- Preserve the canonical root workspace and its eight established members. Keep the `crates/*⟧ and `apps/*⟧ paths.
-- Do not add a second top-level `daedalus-onnx⟧, `daedalus-system-info⟧, or `daedalus-cli⟧ package.
-- Reuse the existing `crates/daedalus-onnx⟧ `ModelRunner⟧ and `SessionCache⟧ unless a documented, tested design justifies changing them.
-- Keep `crates/runtime-protocol⟧ as wire-contract owner and `crates/runtime-ipc⟧ as the daemon stdio transport.
-- Keep the existing `apps/daedalus-cli⟧ entry path, which calls `RuntimeEngine⟧ in-process. The daemon remains a separate process.
-- Do not replace the established portable `crates/daedalus-system-info⟧ contract with the top-level prototype driver/sensor crate.
-- Distinguish `f32⟧ tensor inference from text generation. Raw UTF-8 byte-to-float conversion and formatting an output tensor shape are not tokenization or generated-token streaming.
+- Do not merge it wholesale or carry over its root `Cargo.toml` / `Cargo.lock` without review.
+- Preserve the canonical root workspace and its eight established members. Keep the `crates/*` and `apps/*` paths.
+- Do not add a second top-level `daedalus-onnx`, `daedalus-system-info`, or `daedalus-cli` package.
+- Reuse the existing `crates/daedalus-onnx` `ModelRunner` and `SessionCache` unless a documented, tested design justifies changing them.
+- Keep `crates/runtime-protocol` as wire-contract owner and `crates/runtime-ipc` as the daemon stdio transport.
+- Keep the existing `apps/daedalus-cli` entry path, which calls `RuntimeEngine` in-process. The daemon remains a separate process.
+- Do not replace the established portable `crates/daedalus-system-info` contract with the top-level prototype driver/sensor crate.
+- Distinguish `f32` tensor inference from text generation. Raw UTF-8 byte-to-float conversion and formatting an output tensor shape are not tokenization or generated-token streaming.
 - Require a selected model/tokenizer input-output contract before claiming language-model generation support.
 - Recheck cancellation, error taxonomy, runtime capabilities, dependency versions, and tests before adopting candidate behavior.
 - Do not infer tests or performance from a task checkbox or commit message. Record exact commands and observed results.
