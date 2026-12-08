@@ -4,6 +4,8 @@ description: "Task list for ONNX CLI Inference system"
 
 # Tasks: ONNX CLI Inference
 
+> **Implementation status (2026-12-08):** This task file originally recorded prototype progress on `ai/overnight-2026-12-05-1041`; checkmarks are not proof that user-visible acceptance criteria are satisfied. Source review found that `stream_inference` formats a tensor shape rather than generated tokens, the prototype CLI is a duplicate outside the canonical workspace, and no candidate-branch workspace/test/profile/model-run output has been supplied. Reopened tasks must be completed in the established workspace. See [agents-files/INTEGRATION_PLAN.md](../../agents-files/INTEGRATION_PLAN.md).
+
 **Input**: Design documents from `/specs/001-onnx-cli-inference/`
 
 **Prerequisites**: plan.md (required), spec.md (required for user stories)
@@ -14,10 +16,10 @@ description: "Task list for ONNX CLI Inference system"
 
 - [x] T001 Create workspace and crate structure per plan.md
 - [x] T002 Initialize Rust workspace with `daedalus-system-info`, `daedalus-onnx`, and `daedalus-cli` crates
-- [x] T003 [P] Configure `cargo` workspace, linting (clippy), and formatting (rustfmt)
-- [x] T004 [P] Establish `no_std` verification for `daedalus-system-info`
-- [x] T005 Create shared error types and diagnostic logging (stderr) for all crates
-- [x] T006 Create NDJSON protocol definition for `stdout` IPC in `daedalus-onnx`
+- [ ] T003 [P] Configure and verify workspace linting (clippy) and formatting (rustfmt) in the canonical workspace
+- [ ] T004 [P] Verify the portable `no_std` contract in canonical `crates/daedalus-system-info` for the required target
+- [x] T005 Create CLI error types and diagnostic logging (stderr) in the CLI prototype
+- [ ] T006 Decide whether inference needs a new wire event; if required, add it to existing `runtime-protocol` and use `runtime-ipc` for daemon transport (prototype protocol module is not integrated)
 
 
 
@@ -50,9 +52,9 @@ description: "Task list for ONNX CLI Inference system"
 
 - [x] T010 [P] [US1] Create Model Loader in `daedalus-onnx` (T008, T006)
 - [x] T011 [P] [US1] Implement `ort` session initialization in `daedalus-onnx`
-- [x] T012 [US1] Implement token streaming logic in `daedalus-onnx` (depends on T010, T011)
+- [ ] T012 [US1] Implement real generated-token streaming from model token IDs through detokenized text chunks (prototype currently formats the output tensor shape)
 - [x] T013 [US1] Implement Lifecycle status UI in `daedalus-cli`
-- [x] T014 [US1] Integrate `daedalus-onnx` with `daedalus-cli` for end-to-end streaming
+- [ ] T014 [US1] Integrate the generation backend into existing `apps/daedalus-cli` and verify end-to-end text generation (do not create a competing top-level CLI)
 
 ---
 
@@ -88,11 +90,11 @@ description: "Task list for ONNX CLI Inference system"
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [x] T021 [P] Create quickstart.md and documentation in `docs/`
+- [ ] T021 [P] Create and validate a quickstart for the integrated implementation
 - [x] T022 Code cleanup and refactoring
-- [x] T023 Performance profiling of token streaming latency
-- [x] T024 Final workspace verification (`cargo test --workspace`)
-- [x] T025 Run quickstart.md validation
+- [ ] T023 Profile actual generated-token streaming latency after the generation path works
+- [ ] T024 Final verification of the restored canonical workspace (`cargo test --workspace -- --test-threads=1`)
+- [ ] T025 Run and record quickstart validation against the integrated workspace
 
 ---
 
