@@ -189,47 +189,47 @@ Each item requires an explicit design, threat model where applicable, implementa
 ## 11. Agentic coding branch review and integration boundary
 
 **Review date:** 2026-12-08  
-**Candidate branch:** `ai/overnight-2026-12-05-1041⟧ at `ec49c60a925b74e26ce1ed5511e3f5b426bc2f1d⟧  
+**Candidate branch:** `ai/overnight-2026-12-05-1041` at `ec49c60a925b74e26ce1ed5511e3f5b426bc2f1d`  
 **Status:** Unmerged prototype; not part of the canonical architecture.
 
 The established architecture above is the target baseline. The candidate branch must not redefine the architecture through its reduced root workspace manifest.
 
 ### 11.1 Existing ONNX tensor inference
 
-The `main⟧ baseline already contains optional in-process ONNX tensor inference in `crates/daedalus-onnx⟧:
+The `main` baseline already contains optional in-process ONNX tensor inference in `crates/daedalus-onnx`:
 
-- `ModelRunner⟧ loads an ONNX model from bytes and runs named `f32⟧ tensor inputs.
-- `ExecutionProviderChoice⟧ selects CPU or the feature-gated DirectML provider.
-- `SessionCache⟧ caches model runners.
-- `runtime-engine⟧ handles `onnx.infer⟧ when built with the `onnx⟧ feature. The feature is optional and is not part of the default capability set.
+- `ModelRunner` loads an ONNX model from bytes and runs named `f32` tensor inputs.
+- `ExecutionProviderChoice` selects CPU or the feature-gated DirectML provider.
+- `SessionCache` caches model runners.
+- `runtime-engine` handles `onnx.infer` when built with the `onnx` feature. The feature is optional and is not part of the default capability set.
 
 This is tensor inference. It does not implement tokenizer-backed generation, logits sampling, an autoregressive decode loop, KV-cache handling, or detokenization.
 
 ### 11.2 Candidate branch conflicts
 
-The candidate root `Cargo.toml⟧ reduces the workspace to three new top-level packages and removes the established member list and shared `[workspace.package]⟧ metadata. The branch contains duplicate packages with the same names at different paths:
+The candidate root `Cargo.toml` reduces the workspace to three new top-level packages and removes the established member list and shared `[workspace.package]` metadata. The branch contains duplicate packages with the same names at different paths:
 
-- Existing `crates/daedalus-onnx⟧ versus new `daedalus-onnx⟧, with different `ort⟧ and `ndarray⟧ versions.
-- Existing `crates/daedalus-system-info⟧ versus new `daedalus-system-info⟧.
-- Existing `apps/daedalus-cli⟧ versus new `daedalus-cli⟧.
+- Existing `crates/daedalus-onnx` versus new `daedalus-onnx`, with different `ort` and `ndarray` versions.
+- Existing `crates/daedalus-system-info` versus new `daedalus-system-info`.
+- Existing `apps/daedalus-cli` versus new `daedalus-cli`.
 
-The new CLI creates its own ONNX session rather than using the established runtime engine. The new inference protocol competes with `runtime-protocol⟧. These duplicates are not accepted architecture changes.
+The new CLI creates its own ONNX session rather than using the established runtime engine. The new inference protocol competes with `runtime-protocol`. These duplicates are not accepted architecture changes.
 
 ### 11.3 Actual generation status in the candidate
 
-The candidate `TokenStreamer::stream_inference⟧ performs one tensor inference, formats the output shape as a debug string, and passes that string to the thinking-tag parser. The candidate CLI also converts raw prompt bytes to `f32⟧ values. Neither operation performs model tokenization or language-model generation.
+The candidate `TokenStreamer::stream_inference` performs one tensor inference, formats the output shape as a debug string, and passes that string to the thinking-tag parser. The candidate CLI also converts raw prompt bytes to `f32` values. Neither operation performs model tokenization or language-model generation.
 
 The inspected source does not provide the full tokenizer/model contract, logits sampling, iterative decoding, KV-cache handling, stop-token logic, text detokenization, or demonstrated interruption of an active inference call. The parser may be reused as a text-chunk classifier, but it must receive actual generated text chunks from a real generation implementation.
 
 ### 11.4 Integration rules
 
-- Preserve the root workspace and canonical `apps/⟧ and `crates/⟧ paths listed in Section 2.
-- Keep one ONNX backend in `crates/daedalus-onnx⟧; compare candidate session/loading code with `ModelRunner⟧ and `SessionCache⟧ before adopting it.
-- Integrate useful lifecycle and error handling into `apps/daedalus-cli⟧.
-- Keep protocol ownership in `crates/runtime-protocol⟧ and daemon transport in `runtime-ipc⟧.
-- Preserve the portable `crates/daedalus-system-info⟧ contract.
+- Preserve the root workspace and canonical `apps/` and `crates/` paths listed in Section 2.
+- Keep one ONNX backend in `crates/daedalus-onnx`; compare candidate session/loading code with `ModelRunner` and `SessionCache` before adopting it.
+- Integrate useful lifecycle and error handling into `apps/daedalus-cli`.
+- Keep protocol ownership in `crates/runtime-protocol` and daemon transport in `runtime-ipc`.
+- Preserve the portable `crates/daedalus-system-info` contract.
 - Design text generation separately from tensor inference; do not relabel the prototype as token streaming.
-- Port code selectively on a new integration branch created from refreshed intended `origin/main⟧; keep the candidate branch and tags intact.
+- Port code selectively on a new integration branch created from refreshed intended `origin/main`; keep the candidate branch and tags intact.
 - Require workspace, feature-specific, CLI, model, parser, cancellation, and no_std verification before merge.
 
 This review is based on manifests and source inspection. No build/test result is implied. The active sequence and checklist are in [INTEGRATION_PLAN.md](./INTEGRATION_PLAN.md).
