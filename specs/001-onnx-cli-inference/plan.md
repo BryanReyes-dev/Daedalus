@@ -1,3 +1,5 @@
+> **Integration amendment — 2026-12-08:** This feature specification records the desired interactive ONNX CLI behavior. Its initial technical plan and prototype task scaffold do not supersede the established Daedalus workspace architecture. Integrate this feature selectively into the existing `apps/daedalus-cli`, `crates/runtime-engine`, `crates/runtime-protocol`, `crates/runtime-ipc`, and `crates/daedalus-onnx` boundaries as appropriate. Do not retain the candidate branch's reduced root workspace or duplicate top-level crates. The current `TokenStreamer::stream_inference` formats a tensor shape; it is not real generated-token streaming. See [agents-files/INTEGRATION_PLAN.md](../../agents-files/INTEGRATION_PLAN.md) for the reviewed findings and integration sequence. Acceptance criteria remain open until tokenizer-backed generation and required tests are implemented and observed.
+
 ﻿# Technical Implementation Plan: ONNX CLI Inference
 
 ## Summary
