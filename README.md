@@ -4,7 +4,7 @@
 
 The current implementation provides a portable system-information contract, a host hardware-discovery adapter, a versioned JSON protocol, a command-line inspector, and a standalone runtime daemon. It is designed so local inspection does not depend on the desktop interface or hosted marketplace.
 
-> **Implementation status:** The Rust runtime foundation and first system-discovery milestone are merged into `main`. The workspace and CLI have been validated on Windows 11 by the project author. Native validation on other operating systems, GitHub Actions, workflow execution, model inference, package handling, and sandboxing remain future work.
+> **Implementation status:** The Rust runtime foundation and system-discovery milestone are on `main`. The workspace and CLI were reported validated on Windows 11 by the project author. The existing workspace also contains optional ONNX `f32` tensor inference through `crates/daedalus-onnx` and the `onnx.infer` runtime method when the `onnx` feature is enabled. This is not tokenizer-backed text generation. The interactive text-generation CLI work on `ai/overnight-2026-12-05-1041` is an unmerged prototype and is not part of the supported `main` architecture. Workflow execution, package handling, sandboxing, GitHub Actions, and native validation on other operating systems remain future work.
 
 **Repository:** [BryanReyes-dev/Daedalus](https://github.com/BryanReyes-dev/Daedalus) · **Current version:** `0.2.0` · **Protocol:** `1`
 
@@ -80,7 +80,8 @@ The following capabilities exist in the current `main` branch:
 - Storage inventory with device kind, filesystem, capacity/free space, removable, and read-only state.
 - GPU vendor/model, memory, and utilization where exposed by the OS and driver.
 - Thermal sensor labels and current/maximum/critical readings where exposed.
-- Versioned JSON request/response structures and three implemented runtime methods.
+- Versioned JSON request/response structures and three default runtime methods (`runtime.ping`, `runtime.getInfo`, and `hardware.discover`).
+- Optional ONNX `f32` tensor inference through `crates/daedalus-onnx`, `SessionCache`, and the `onnx.infer` runtime method when built with the `onnx` feature; this does not provide text generation.
 - An in-process `daedalus` CLI.
 - A separate `daedalus-runtime` newline-delimited JSON daemon.
 - Unit tests across the portable contract, discovery adapter, protocol, engine, and IPC crates.
@@ -240,7 +241,7 @@ The command prints a pretty-printed JSON response. It does not upload, persist, 
 
 ### CLI reference
 
-The CLI binary is named `daedalus`. During development, invoke it through Cargo from the workspace root:
+The CLI binary is named `dae`. During development, invoke it through Cargo from the workspace root:
 
 ```bash
 cargo run -p daedalus-cli -- <COMMAND>
@@ -248,8 +249,8 @@ cargo run -p daedalus-cli -- <COMMAND>
 
 After a release build, the binary is located at:
 
-- Windows: `target/release/daedalus.exe`
-- Linux/macOS: `target/release/daedalus`
+- Windows: `target/release/dae.exe`
+- Linux/macOS: `target/release/dae`
 
 | Command | Purpose |
 |---|---|
@@ -570,13 +571,15 @@ Everything in this section is planned work. It is not part of the current implem
 - Add structured events, diagnostics, and recovery semantics.
 - Keep the runtime headless and independent of the desktop editor.
 
-### Phase 4 — local inference
+### Phase 4 — text generation and inference expansion
 
-- Design model metadata, loading, memory ownership, and lifecycle contracts.
-- Implement in-process Rust inference backends rather than requiring an external Ollama/Python/container runtime.
-- Add CPU and platform-specific acceleration backends behind stable interfaces.
-- Support local, offline model operation and clear resource/error reporting.
-- Add performance benchmarks only after correctness and resource behavior are defined.
+- Preserve the existing optional ONNX `f32` tensor-inference path and its `ModelRunner`, `SessionCache`, and runtime-engine integration.
+- Define a concrete model-family and ONNX graph contract for text generation, including tokenizer assets, input/output names and shapes, attention/position inputs, and cache semantics.
+- Implement tokenization, logits processing/sampling, iterative decoding, stop-token handling, KV-cache updates where required, detokenization, and incremental text chunks.
+- Add cooperative cancellation, resource limits, and clear model/session errors.
+- Integrate interactive CLI behavior into `apps/daedalus-cli` while preserving established runtime boundaries; do not add a competing top-level CLI or ONNX crate.
+- Treat the current overnight branch as an unmerged prototype: its present `stream_inference` formats a tensor shape and its prompt conversion casts bytes to floats, so it does not yet satisfy generated-token streaming.
+- Add model-backed end-to-end tests and performance benchmarks only after correctness and resource behavior are defined.
 
 ### Phase 5 — sandboxing and package format
 
@@ -603,6 +606,7 @@ The repository uses the same `agents-files/` organization as the Evergreen Estat
 | [AGENTS.md](./agents-files/AGENTS.md) | Required agent workflow, implementation constraints, and verification commands |
 | [Agents_Context.md](./agents-files/Agents_Context.md) | Current project state, test evidence, and next actions |
 | [ARCHITECTURE.md](./agents-files/ARCHITECTURE.md) | Single durable architecture authority |
+| [INTEGRATION_PLAN.md](./agents-files/INTEGRATION_PLAN.md) | Reviewed candidate branch findings and selective integration sequence |
 | [CLAUDE.md](./agents-files/CLAUDE.md) | Claude Code imports for the agent documents |
 | [SYSTEM_DISCOVERY.md](./docs/SYSTEM_DISCOVERY.md) | Detailed hardware-discovery API reference |
 
