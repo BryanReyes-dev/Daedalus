@@ -1,3 +1,4 @@
 @AGENTS.md
 @Agents_Context.md
 @ARCHITECTURE.md
+@INTEGRATION_PLAN.md
